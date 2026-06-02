@@ -46,9 +46,28 @@ function ensureRoom(roomId, gameType = "velha") {
       spectators: new Set(),
       started: false,
       gameConfig: null,
+      chatMessages: [],
     });
   }
   return rooms.get(id);
+}
+
+const MAX_CHAT_MESSAGES = 80;
+
+function getSocketChatName(socket, room) {
+  if (socket.data.spectator) {
+    const n = String(socket.data.viewerName || "").trim();
+    return n || "Espectador";
+  }
+  const role = socket.data.role;
+  if (role && room.players[role] && room.players[role].socketId === socket.id) {
+    return room.players[role].name;
+  }
+  return "Jogador";
+}
+
+function emitChatHistory(socket, room) {
+  socket.emit("chatHistory", room.chatMessages || []);
 }
 
 function roomState(room) {
@@ -159,8 +178,10 @@ function joinAsPlayer(socket, { roomId, name, gameType }) {
   socket.data.roomId = room.id;
   socket.data.role = role;
   socket.data.spectator = false;
+  socket.data.viewerName = cleanName;
 
   socket.emit("roomJoined", { roomId: room.id, role, spectator: false });
+  emitChatHistory(socket, room);
   emitRoomState(room);
   emitRoomsSnapshot();
 }
@@ -183,6 +204,7 @@ function joinAsSpectator(socket, { roomId, name }) {
   socket.data.viewerName = String(name || "").trim().slice(0, 24);
 
   socket.emit("roomJoined", { roomId: room.id, role: null, spectator: true });
+  emitChatHistory(socket, room);
   emitRoomState(room);
   emitRoomsSnapshot();
 }
@@ -219,6 +241,33 @@ io.on("connection", (socket) => {
     socket.emit("roomLeft");
   });
 
+  socket.on("chatMessage", (payload = {}) => {
+    const roomId = socket.data.roomId;
+    if (!roomId || !rooms.has(roomId)) return;
+
+    const text = String(payload.text || "").trim().slice(0, 500);
+    if (!text) return;
+
+    const room = rooms.get(roomId);
+    const msg = {
+      id: `${Date.now()}-${socket.id.slice(0, 8)}`,
+      socketId: socket.id,
+      name: getSocketChatName(socket, room),
+      text,
+      at: new Date().toISOString(),
+      role: socket.data.role || null,
+      spectator: !!socket.data.spectator,
+    };
+
+    if (!room.chatMessages) room.chatMessages = [];
+    room.chatMessages.push(msg);
+    while (room.chatMessages.length > MAX_CHAT_MESSAGES) {
+      room.chatMessages.shift();
+    }
+
+    io.to(roomId).emit("chatMessage", msg);
+  });
+
   socket.on("playMove", (data) => {
     const roomId = socket.data.roomId;
     if (!roomId || !rooms.has(roomId) || socket.data.spectator || !socket.data.role) return;
@@ -251,6 +300,12 @@ io.on("connection", (socket) => {
     const roomId = socket.data.roomId;
     if (!roomId || !rooms.has(roomId) || socket.data.spectator || !socket.data.role) return;
     socket.to(roomId).emit("chessMove", data);
+  });
+
+  socket.on("chessUndo", (data) => {
+    const roomId = socket.data.roomId;
+    if (!roomId || !rooms.has(roomId) || socket.data.spectator || !socket.data.role) return;
+    socket.to(roomId).emit("chessUndo", data);
   });
 
   socket.on("chessStart", (data) => {

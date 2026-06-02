@@ -305,6 +305,30 @@ if (typeof io === "undefined") {
 
 const GAME_TYPE = "xadrez";
 const socket = io({ transports: ["websocket", "polling"], reconnection: true });
+const connectionStatus = document.getElementById("connectionStatus");
+
+function setConnectionStatus(kind, msg) {
+  connectionStatus.className = kind;
+  connectionStatus.textContent = msg;
+}
+
+socket.on("connect", () => {
+  setConnectionStatus("ok", "Conectado ao servidor — pode entrar na sala.");
+  socket.emit("listRooms", { gameType: GAME_TYPE });
+});
+socket.on("disconnect", () => {
+  setConnectionStatus("err", "Desconectado do servidor. Verifique se npm start está rodando.");
+});
+socket.on("connect_error", () => {
+  setConnectionStatus(
+    "err",
+    "Não conectou ao servidor. Use http://localhost:3000 (ou a URL do Render), não abra o .html direto."
+  );
+});
+if (socket.connected) {
+  setConnectionStatus("ok", "Conectado ao servidor — pode entrar na sala.");
+  socket.emit("listRooms", { gameType: GAME_TYPE });
+}
 
 GameChat.init({
   socket,
@@ -336,7 +360,6 @@ const colorToRole = { w: "X", b: "O" };
 const chessBoard = document.getElementById("chessBoard");
 const statusBar = document.getElementById("statusBar");
 const moveLogList = document.getElementById("moveLogList");
-const connectionStatus = document.getElementById("connectionStatus");
 const roomInfo = document.getElementById("roomInfo");
 const roomList = document.getElementById("roomList");
 const nameWhite = document.getElementById("nameWhite");
@@ -578,11 +601,6 @@ function myColor() {
 function canPlayNow() {
   if (!currentRoomId || isSpectator || gameOver || !gameStarted) return false;
   return myColor() === turn;
-}
-
-function setConnectionStatus(kind, msg) {
-  connectionStatus.className = kind;
-  connectionStatus.textContent = msg;
 }
 
 function getJoinPayload() {
@@ -886,10 +904,6 @@ function updateRoomInfo() {
     : "Sala: " + currentRoomId + " · você é " + (myRole === "X" ? "brancas" : "pretas");
 }
 
-socket.on("connect", () => setConnectionStatus("ok", "Conectado"));
-socket.on("disconnect", () => setConnectionStatus("err", "Desconectado"));
-socket.on("connect_error", () => setConnectionStatus("err", "Erro de conexão"));
-
 socket.on("roomsSnapshot", (list) => {
   roomsCache = list || [];
   renderRoomsList();
@@ -966,7 +980,6 @@ document.getElementById("restartBtn").onclick = () => {
 };
 
 renderBoard();
-socket.emit("listRooms", { gameType: GAME_TYPE });
 </script>
 </body>
 </html>
