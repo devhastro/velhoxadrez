@@ -121,12 +121,17 @@
     const next = cloneBoard(board);
     const piece = next[from.r][from.c];
     if (!piece) return next;
-    next[to.r][to.c] = piece;
     next[from.r][from.c] = null;
     if (piece.type === "p" && (to.r === 0 || to.r === 7)) {
       next[to.r][to.c] = { type: promotion || "q", color: piece.color };
+    } else {
+      next[to.r][to.c] = piece;
     }
     return next;
+  }
+
+  function isEnemyPiece(target, color) {
+    return target && target.color !== color && target.type !== "k";
   }
 
   function rayMoves(board, r, c, deltas, color) {
@@ -138,9 +143,11 @@
         if (!inBounds(nr, nc)) break;
         const target = board[nr][nc];
         if (!target) {
-          moves.push({ from: { r, c }, to: { r: nr, c: nc } });
+          moves.push({ from: { r, c }, to: { r: nr, c: nc }, capture: false });
         } else {
-          if (target.color !== color) moves.push({ from: { r, c }, to: { r: nr, c: nc } });
+          if (isEnemyPiece(target, color)) {
+            moves.push({ from: { r, c }, to: { r: nr, c: nc }, capture: true });
+          }
           break;
         }
       }
@@ -156,7 +163,11 @@
     const add = (tr, tc) => {
       if (!inBounds(tr, tc)) return;
       const target = board[tr][tc];
-      if (!target || target.color !== color) moves.push({ from: { r, c }, to: { r: tr, c: tc } });
+      if (!target) {
+        moves.push({ from: { r, c }, to: { r: tr, c: tc }, capture: false });
+      } else if (isEnemyPiece(target, color)) {
+        moves.push({ from: { r, c }, to: { r: tr, c: tc }, capture: true });
+      }
     };
 
     if (type === "n") {
@@ -182,16 +193,20 @@
       const startRow = color === "w" ? 6 : 1;
       const one = r + dir;
       if (inBounds(one, c) && !board[one][c]) {
-        moves.push({ from: { r, c }, to: { r: one, c } });
+        moves.push({ from: { r, c }, to: { r: one, c }, capture: false });
         const two = r + dir * 2;
-        if (r === startRow && !board[two][c]) moves.push({ from: { r, c }, to: { r: two, c } });
+        if (r === startRow && inBounds(two, c) && !board[two][c]) {
+          moves.push({ from: { r, c }, to: { r: two, c }, capture: false });
+        }
       }
       for (const dc of [-1, 1]) {
         const tr = r + dir;
         const tc = c + dc;
         if (!inBounds(tr, tc)) continue;
         const target = board[tr][tc];
-        if (target && target.color !== color) moves.push({ from: { r, c }, to: { r: tr, c: tc } });
+        if (isEnemyPiece(target, color)) {
+          moves.push({ from: { r, c }, to: { r: tr, c: tc }, capture: true });
+        }
       }
       return moves;
     }

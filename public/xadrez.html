@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/chess-engine.js"></script>
 <style>
@@ -17,8 +18,10 @@
   --muted: #94a3b8;
   --accent: #22c55e;
   --radius: 14px;
-  --light: #d4b896;
-  --dark: #8b6914;
+  --light: #e8d4b0;
+  --dark: #6b4f1d;
+  --piece-white: #ffffff;
+  --piece-black: #111827;
 }
 * { box-sizing: border-box; }
 body {
@@ -95,28 +98,125 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .chess-cell {
   display: flex; align-items: center; justify-content: center;
-  font-size: clamp(1.6rem, 5vw, 2.4rem);
   cursor: pointer; user-select: none; position: relative;
+  overflow: visible;
 }
 .chess-cell.light { background: var(--light); }
 .chess-cell.dark { background: var(--dark); }
-.chess-cell.selected { box-shadow: inset 0 0 0 4px #22c55e; }
-.chess-cell.target::after {
-  content: ""; position: absolute; width: 28%; height: 28%;
-  border-radius: 50%; background: rgba(34,197,94,0.55);
+.chess-cell.selected { box-shadow: inset 0 0 0 4px #22c55e; z-index: 1; }
+.chess-cell.target::before {
+  content: "";
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: rgba(34, 197, 94, 0.7);
+  z-index: 0;
+  pointer-events: none;
 }
-.chess-cell.capture.target::after {
-  width: 85%; height: 85%; border-radius: 4px;
-  background: transparent; border: 4px solid rgba(239,68,68,0.65);
+.chess-cell.capture.target {
+  box-shadow: inset 0 0 0 4px rgba(239, 68, 68, 0.85);
+  background-image: radial-gradient(circle at center, rgba(239, 68, 68, 0.2) 0%, transparent 70%);
 }
-.chess-cell.check-king { background: #7f1d1d !important; }
-.chess-cell.last-from, .chess-cell.last-to { background: rgba(234,179,8,0.45) !important; }
+.chess-cell.capture.target::before { display: none; }
+.chess-cell.check-king { background: #b91c1c !important; }
+.chess-cell.last-from, .chess-cell.last-to {
+  background-color: rgba(234, 179, 8, 0.55) !important;
+}
+.chess-piece {
+  position: relative;
+  z-index: 2;
+  font-family: "Noto Sans Symbols 2", "Segoe UI Symbol", sans-serif;
+  font-size: clamp(2rem, 6.2vw, 3rem);
+  line-height: 1;
+  pointer-events: none;
+  transition: transform 0.12s ease;
+}
+.chess-piece.white {
+  color: var(--piece-white);
+  -webkit-text-stroke: 1.4px #1e293b;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 1px #0f172a,
+    0 2px 4px rgba(15, 23, 42, 0.55),
+    0 0 12px rgba(255, 255, 255, 0.35);
+}
+.chess-piece.black {
+  color: var(--piece-black);
+  -webkit-text-stroke: 0.6px #f8fafc;
+  text-shadow:
+    0 1px 0 #e2e8f0,
+    0 2px 5px rgba(0, 0, 0, 0.45);
+}
+.chess-cell.selected .chess-piece { transform: scale(1.08); }
+.chess-cell.capture.target .chess-piece { transform: scale(0.94); }
+.promo-btns button {
+  min-width: 56px; min-height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(2, 6, 23, 0.6); border: 1px solid var(--border);
+}
+.promo-btns .chess-piece { font-size: 2.4rem; pointer-events: none; }
 #moveLogPanel {
   width: 280px; min-height: 400px; max-height: 520px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 16px; display: flex; flex-direction: column;
 }
-#moveLogPanel h3 { margin: 0 0 10px; font-size: 0.75rem; text-transform: uppercase; color: var(--muted); }
+.log-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.log-header h3 {
+  margin: 0;
+  flex: 1;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.btn-bug-report {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  background: rgba(234, 179, 8, 0.12);
+  color: #fde047;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+}
+.btn-bug-report:hover {
+  background: rgba(234, 179, 8, 0.22);
+  transform: scale(1.05);
+}
+.btn-bug-report.copied {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.15);
+  color: #86efac;
+}
+#bugToast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #0f172a;
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #86efac;
+  font-size: 0.88rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 300;
+}
+#bugToast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 #moveLogList { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; font-size: 0.82rem; }
 #moveLogList li { padding: 8px 10px; margin-bottom: 6px; border-radius: 8px; background: rgba(2,6,23,0.5); border-left: 3px solid #475569; }
 #moveLogList li.w { border-left-color: #f8fafc; }
@@ -177,11 +277,16 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
       <div class="chess-board" id="chessBoard"></div>
     </div>
     <aside id="moveLogPanel">
-      <h3>Histórico</h3>
+      <div class="log-header">
+        <button type="button" id="bugReportBtn" class="btn-bug-report" title="Reportar bug — copia e desfaz a jogada com problema">🐛</button>
+        <h3>Histórico</h3>
+      </div>
       <ul id="moveLogList"></ul>
     </aside>
   </div>
 </div>
+
+<div id="bugToast" role="status" aria-live="polite"></div>
 
 <div id="promoModal">
   <div class="box">
@@ -206,12 +311,15 @@ let roomsCache = [];
 let board = ChessEngine.initialBoard();
 let turn = "w";
 let selected = null;
-let legalTargets = [];
+let legalMovesCache = [];
 let gameStarted = false;
 let gameOver = false;
 let lastMove = null;
 let pendingPromo = null;
 let playerNames = { X: "Brancas", O: "Pretas" };
+let moveDebugLog = [];
+let lastBugContext = null;
+let undoStack = [];
 
 const roleToColor = { X: "w", O: "b" };
 const colorToRole = { w: "X", b: "O" };
@@ -226,6 +334,233 @@ const nameWhite = document.getElementById("nameWhite");
 const nameBlack = document.getElementById("nameBlack");
 const promoModal = document.getElementById("promoModal");
 const promoBtns = document.getElementById("promoBtns");
+const bugReportBtn = document.getElementById("bugReportBtn");
+const bugToast = document.getElementById("bugToast");
+
+function serializeBoard(b) {
+  return b
+    .map((row) =>
+      row
+        .map((cell) => {
+          if (!cell) return ".";
+          const ch = cell.type;
+          return cell.color === "w" ? ch.toUpperCase() : ch;
+        })
+        .join("")
+    )
+    .join("/");
+}
+
+function boardToPayload(b) {
+  return b.map((row) =>
+    row.map((cell) => (cell ? { type: cell.type, color: cell.color } : null))
+  );
+}
+
+function boardFromPayload(p) {
+  return p.map((row) => row.map((cell) => (cell ? { type: cell.type, color: cell.color } : null)));
+}
+
+function snapshotState() {
+  return {
+    board: ChessEngine.cloneBoard(board),
+    turn,
+    lastMove: lastMove
+      ? {
+          from: { r: lastMove.from.r, c: lastMove.from.c },
+          to: { r: lastMove.to.r, c: lastMove.to.c },
+        }
+      : null,
+    gameOver,
+  };
+}
+
+function trimMoveLog() {
+  if (moveLogList.lastChild) moveLogList.lastChild.remove();
+  if (moveDebugLog.length) moveDebugLog.pop();
+}
+
+function applySyncedChessState(data) {
+  board = boardFromPayload(data.board);
+  turn = data.turn;
+  gameOver = !!data.gameOver;
+  lastMove = data.lastMove
+    ? {
+        from: { r: data.lastMove.from.r, c: data.lastMove.from.c },
+        to: { r: data.lastMove.to.r, c: data.lastMove.to.c },
+      }
+    : null;
+  clearSelection();
+  promoModal.classList.remove("open");
+  pendingPromo = null;
+  renderBoard();
+}
+
+function shouldRevertOnCopy() {
+  if (!undoStack.length) return false;
+  if (!lastBugContext) return true;
+  return lastBugContext.reason !== "clique_em_jogada_invalida";
+}
+
+function revertOneMove(broadcast) {
+  if (!undoStack.length) return false;
+  const snap = undoStack.pop();
+  board = ChessEngine.cloneBoard(snap.board);
+  turn = snap.turn;
+  lastMove = snap.lastMove
+    ? {
+        from: { r: snap.lastMove.from.r, c: snap.lastMove.from.c },
+        to: { r: snap.lastMove.to.r, c: snap.lastMove.to.c },
+      }
+    : null;
+  gameOver = snap.gameOver;
+  clearSelection();
+  promoModal.classList.remove("open");
+  pendingPromo = null;
+  trimMoveLog();
+  lastBugContext = null;
+  renderBoard();
+  if (broadcast && currentRoomId && !isSpectator && myRole) {
+    socket.emit("chessUndo", {
+      board: boardToPayload(board),
+      turn,
+      gameOver,
+      lastMove,
+    });
+  }
+  return true;
+}
+
+function squareToAlg(r, c) {
+  return ChessEngine.squareLabel(r, c);
+}
+
+function moveToAlg(move, promotion) {
+  const from = squareToAlg(move.from.r, move.from.c);
+  const to = squareToAlg(move.to.r, move.to.c);
+  return from + (promotion ? "→" + to + "=" + promotion.toUpperCase() : "→" + to);
+}
+
+function recordBugContext(reason, extra) {
+  lastBugContext = {
+    reason,
+    at: new Date().toISOString(),
+    sala: currentRoomId || "(fora de sala)",
+    meuPapel: myRole || (isSpectator ? "espectador" : "—"),
+    vez: turn === "w" ? "brancas" : "pretas",
+    ultimaJogada: lastMove
+      ? {
+          de: squareToAlg(lastMove.from.r, lastMove.from.c),
+          para: squareToAlg(lastMove.to.r, lastMove.c),
+        }
+      : null,
+    jogadaSuspeita: extra && extra.move
+      ? moveToAlg(extra.move, extra.promotion)
+      : extra && extra.attempted
+        ? squareToAlg(extra.attempted.r, extra.attempted.c)
+        : null,
+    selecionado: selected ? squareToAlg(selected.r, selected.c) : null,
+    casasLegais: legalMovesCache.map((m) => moveToAlg(m, null)),
+    tabuleiro: serializeBoard(board),
+    historicoRecente: moveDebugLog.slice(-6).map((e) => e.label),
+    detalhe: extra || null,
+  };
+}
+
+function pushMoveDebug(entry) {
+  moveDebugLog.push(entry);
+  if (moveDebugLog.length > 40) moveDebugLog.shift();
+}
+
+function formatBugReportText() {
+  const ctx = lastBugContext;
+  if (!ctx) {
+    return [
+      "=== Reporte de bug — Xadrez ===",
+      "Nenhuma jogada com erro registrada ainda.",
+      "Reproduza o problema e clique em 🐛 novamente.",
+      "",
+      "Sala: " + (currentRoomId || "—"),
+      "Tabuleiro: " + serializeBoard(board),
+    ].join("\n");
+  }
+  const lines = [
+    "=== Reporte de bug — Xadrez ===",
+    "Data: " + ctx.at,
+    "Motivo: " + ctx.reason,
+    "",
+    "Sala: " + ctx.sala,
+    "Meu papel: " + ctx.meuPapel,
+    "Vez atual: " + ctx.vez,
+  ];
+  if (ctx.jogadaSuspeita) lines.push("Jogada com erro: " + ctx.jogadaSuspeita);
+  if (ctx.ultimaJogada) {
+    lines.push(
+      "Última jogada válida: " + ctx.ultimaJogada.de + " → " + ctx.ultimaJogada.para
+    );
+  }
+  if (ctx.selecionado) lines.push("Peça selecionada: " + ctx.selecionado);
+  if (ctx.casasLegais && ctx.casasLegais.length) {
+    lines.push("Casas legais na seleção: " + ctx.casasLegais.join(", "));
+  }
+  lines.push("", "Tabuleiro (8 linhas /):", ctx.tabuleiro);
+  if (ctx.historicoRecente && ctx.historicoRecente.length) {
+    lines.push("", "Histórico recente:");
+    ctx.historicoRecente.forEach((h, i) => lines.push("  " + (i + 1) + ". " + h));
+  }
+  if (ctx.detalhe) {
+    lines.push("", "Detalhes técnicos:", JSON.stringify(ctx.detalhe, null, 2));
+  }
+  return lines.join("\n");
+}
+
+function showBugToast(msg) {
+  bugToast.textContent = msg;
+  bugToast.classList.add("show");
+  setTimeout(() => bugToast.classList.remove("show"), 2200);
+}
+
+async function copyBugReport() {
+  const wasInvalidClick =
+    lastBugContext && lastBugContext.reason === "clique_em_jogada_invalida";
+  const text = formatBugReportText();
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+
+  let toastMsg = "Relatório copiado!";
+  if (shouldRevertOnCopy() && revertOneMove(true)) {
+    toastMsg = "Copiado e jogada desfeita — pode jogar de novo.";
+  } else if (wasInvalidClick) {
+    clearSelection();
+    promoModal.classList.remove("open");
+    pendingPromo = null;
+    renderBoard();
+    toastMsg = "Copiado. Seleção cancelada.";
+  } else {
+    clearSelection();
+    renderBoard();
+  }
+  showBugToast(toastMsg);
+
+  bugReportBtn.classList.add("copied");
+  bugReportBtn.title = "Copiado!";
+  setTimeout(() => {
+    bugReportBtn.classList.remove("copied");
+    bugReportBtn.title = "Reportar bug — copia e desfaz a jogada com problema";
+  }, 2000);
+}
+
+bugReportBtn.onclick = () => copyBugReport();
 
 function myColor() {
   return myRole ? roleToColor[myRole] : null;
@@ -268,6 +603,14 @@ function updateStatusText() {
   statusBar.textContent = msg;
 }
 
+function createPieceElement(piece) {
+  const el = document.createElement("span");
+  el.className = "chess-piece " + (piece.color === "w" ? "white" : "black");
+  el.setAttribute("aria-hidden", "true");
+  el.textContent = ChessEngine.pieceChar(piece);
+  return el;
+}
+
 function renderBoard() {
   chessBoard.innerHTML = "";
   const kingSq = ChessEngine.gameStatus(board, turn).check
@@ -280,11 +623,12 @@ function renderBoard() {
       cell.dataset.r = r;
       cell.dataset.c = c;
       const piece = board[r][c];
-      if (piece) cell.textContent = ChessEngine.pieceChar(piece);
+      if (piece) cell.appendChild(createPieceElement(piece));
       if (selected && selected.r === r && selected.c === c) cell.classList.add("selected");
-      if (legalTargets.some((t) => t.r === r && t.c === c)) {
+      const hint = legalMovesCache.find((m) => m.to.r === r && m.to.c === c);
+      if (hint) {
         cell.classList.add("target");
-        if (board[r][c]) cell.classList.add("capture");
+        if (hint.capture) cell.classList.add("capture");
       }
       if (kingSq && kingSq.r === r && kingSq.c === c) cell.classList.add("check-king");
       if (lastMove) {
@@ -310,21 +654,34 @@ function findKingSquare(color) {
 
 function clearSelection() {
   selected = null;
-  legalTargets = [];
+  legalMovesCache = [];
 }
 
 function onCellClick(r, c) {
   if (!gameStarted || gameOver) return;
   if (!canPlayNow() && !isSpectator) return;
 
-  const target = legalTargets.find((t) => t.r === r && t.c === c);
-  if (selected && target) {
+  if (selected && selected.r === r && selected.c === c) {
+    clearSelection();
+    renderBoard();
+    return;
+  }
+
+  const chosen = legalMovesCache.find((m) => m.to.r === r && m.to.c === c);
+  if (selected && !chosen && canPlayNow()) {
+    recordBugContext("clique_em_jogada_invalida", {
+      move: { from: { ...selected }, to: { r, c } },
+      attempted: { r, c },
+      pieceOnTarget: board[r][c],
+    });
+  }
+  if (selected && chosen) {
     const piece = board[selected.r][selected.c];
     if (piece && piece.type === "p" && (r === 0 || r === 7)) {
-      showPromotion(selected, target);
+      showPromotion(chosen.from, chosen.to);
       return;
     }
-    commitMove({ from: selected, to: { r, c } }, null, false);
+    commitMove({ from: chosen.from, to: chosen.to }, null, false);
     return;
   }
 
@@ -332,7 +689,7 @@ function onCellClick(r, c) {
   const piece = board[r][c];
   if (piece && piece.color === turn) {
     selected = { r, c };
-    legalTargets = ChessEngine.legalMoves(board, r, c).map((m) => m.to);
+    legalMovesCache = ChessEngine.legalMoves(board, r, c);
   } else {
     clearSelection();
   }
@@ -345,7 +702,7 @@ function showPromotion(from, to) {
   for (const t of ["q", "r", "b", "n"]) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = ChessEngine.pieceChar({ type: t, color: turn });
+    btn.appendChild(createPieceElement({ type: t, color: turn }));
     btn.onclick = () => {
       promoModal.classList.remove("open");
       commitMove({ from, to }, t, false);
@@ -359,12 +716,33 @@ function showPromotion(from, to) {
 function commitMove(move, promotion, fromNetwork) {
   if (!fromNetwork && !canPlayNow()) return;
   if (fromNetwork && gameOver) return;
+  const pieceAtFrom = board[move.from.r][move.from.c];
+  if (!pieceAtFrom) {
+    recordBugContext("peca_ausente_na_origem", { move, promotion, fromNetwork });
+    return;
+  }
+  undoStack.push(snapshotState());
   const beforeMove = ChessEngine.cloneBoard(board);
-  const movingColor = board[move.from.r][move.from.c].color;
+  const movingColor = pieceAtFrom.color;
+  const captured = board[move.to.r][move.to.c];
+  const label =
+    (movingColor === "w" ? "Brancas" : "Pretas") +
+    ": " +
+    ChessEngine.formatMove(beforeMove, move) +
+    (promotion ? " (" + promotion + ")" : "") +
+    (captured ? " x" : "");
   board = ChessEngine.applyMove(board, move.from, move.to, promotion);
   lastMove = move;
   clearSelection();
   turn = ChessEngine.opponent(movingColor);
+  pushMoveDebug({
+    label,
+    move,
+    promotion: promotion || null,
+    fromNetwork: !!fromNetwork,
+    boardBefore: serializeBoard(beforeMove),
+  });
+  recordBugContext("ultima_jogada", { move, promotion, fromNetwork, label });
   const li = document.createElement("li");
   li.className = movingColor;
   li.textContent = (movingColor === "w" ? "♔ " : "♚ ") + ChessEngine.formatMove(beforeMove, move);
@@ -390,13 +768,29 @@ function commitMove(move, promotion, fromNetwork) {
 }
 
 function applyNetworkMove(data) {
+  undoStack.push(snapshotState());
   const before = ChessEngine.cloneBoard(board);
+  const pieceAtFrom = before[data.move.from.r][data.move.from.c];
+  if (!pieceAtFrom) {
+    undoStack.pop();
+    recordBugContext("rede_peca_ausente_na_origem", { data });
+    return;
+  }
+  const label = "↪ " + ChessEngine.formatMove(before, data.move);
   board = ChessEngine.applyMove(before, data.move.from, data.move.to, data.promotion);
   lastMove = data.move;
   turn = data.turn;
   gameOver = !!data.gameOver;
+  pushMoveDebug({
+    label,
+    move: data.move,
+    promotion: data.promotion || null,
+    fromNetwork: true,
+    boardBefore: serializeBoard(before),
+  });
+  recordBugContext("ultima_jogada_rede", { move: data.move, promotion: data.promotion, label });
   const li = document.createElement("li");
-  li.textContent = "↪ " + ChessEngine.formatMove(before, data.move);
+  li.textContent = label;
   moveLogList.appendChild(li);
   if (data.gameOver && data.result) {
     if (data.result.result === "checkmate") {
@@ -412,11 +806,14 @@ function resetGameState(config) {
   board = ChessEngine.initialBoard();
   turn = "w";
   selected = null;
-  legalTargets = [];
+  legalMovesCache = [];
   lastMove = null;
   gameOver = false;
   gameStarted = true;
   moveLogList.innerHTML = "";
+  moveDebugLog = [];
+  lastBugContext = null;
+  undoStack = [];
   if (config) {
     playerNames.X = config.playerX || playerNames.X;
     playerNames.O = config.playerO || playerNames.O;
@@ -517,6 +914,13 @@ socket.on("roomState", (state) => {
 socket.on("roomError", (e) => alert(e.message || "Erro na sala"));
 
 socket.on("chessMove", (data) => applyNetworkMove(data));
+
+socket.on("chessUndo", (data) => {
+  if (undoStack.length) undoStack.pop();
+  applySyncedChessState(data);
+  trimMoveLog();
+  lastBugContext = null;
+});
 
 socket.on("chessStart", (data) => resetGameState(data));
 socket.on("chessRestart", (data) => resetGameState(data));
