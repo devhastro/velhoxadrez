@@ -330,6 +330,11 @@ if (socket.connected) {
   socket.emit("listRooms", { gameType: GAME_TYPE });
 }
 
+let currentRoomId = null;
+let myRole = null;
+let isSpectator = false;
+let roomsCache = [];
+
 GameChat.init({
   socket,
   getRoomId: () => currentRoomId,
@@ -337,10 +342,6 @@ GameChat.init({
   isChatEnabled: () => !!currentRoomId,
 });
 
-let currentRoomId = null;
-let myRole = null;
-let isSpectator = false;
-let roomsCache = [];
 let board = ChessEngine.initialBoard();
 let turn = "w";
 let selected = null;

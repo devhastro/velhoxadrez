@@ -602,6 +602,11 @@ if (typeof io === "undefined") {
 const GAME_TYPE = "velha";
 const socket = io({ transports: ["websocket", "polling"], reconnection: true });
 
+let currentRoomId = null;
+let myRole = null;
+let isSpectator = false;
+let roomsCache = [];
+
 GameChat.init({
   socket,
   getRoomId: () => currentRoomId,
@@ -610,11 +615,6 @@ GameChat.init({
 });
 
 // Lobby / salas
-let currentRoomId = null;
-let myRole = null; // X | O | null
-let isSpectator = false;
-let roomsCache = [];
-
 const myNameInput = document.getElementById("myName");
 const roomInput = document.getElementById("roomInput");
 const roomInfo = document.getElementById("roomInfo");
