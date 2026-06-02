@@ -9,6 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/chess-engine.js"></script>
+<link rel="stylesheet" href="/css/game-chat.css">
+<script src="/js/game-chat.js"></script>
 <style>
 :root {
   --bg: #070b14;
@@ -303,6 +305,13 @@ if (typeof io === "undefined") {
 
 const GAME_TYPE = "xadrez";
 const socket = io({ transports: ["websocket", "polling"], reconnection: true });
+
+GameChat.init({
+  socket,
+  getRoomId: () => currentRoomId,
+  getSenderName: () => document.getElementById("myName").value.trim(),
+  isChatEnabled: () => !!currentRoomId,
+});
 
 let currentRoomId = null;
 let myRole = null;
@@ -891,6 +900,7 @@ socket.on("roomJoined", (data) => {
   myRole = data.role;
   isSpectator = data.spectator;
   updateRoomInfo();
+  GameChat.onRoomJoined(data.roomId);
 });
 
 socket.on("roomLeft", () => {
@@ -899,6 +909,7 @@ socket.on("roomLeft", () => {
   isSpectator = false;
   gameStarted = false;
   updateRoomInfo();
+  GameChat.onRoomLeft();
   statusBar.textContent = "Saiu da sala.";
 });
 

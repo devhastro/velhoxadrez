@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
 <script src="/socket.io/socket.io.js"></script>
+<link rel="stylesheet" href="/css/game-chat.css">
+<script src="/js/game-chat.js"></script>
 <style>
 :root {
   --bg: #070b14;
@@ -600,6 +602,13 @@ if (typeof io === "undefined") {
 const GAME_TYPE = "velha";
 const socket = io({ transports: ["websocket", "polling"], reconnection: true });
 
+GameChat.init({
+  socket,
+  getRoomId: () => currentRoomId,
+  getSenderName: () => myNameInput.value.trim(),
+  isChatEnabled: () => !!currentRoomId,
+});
+
 // Lobby / salas
 let currentRoomId = null;
 let myRole = null; // X | O | null
@@ -815,6 +824,7 @@ socket.on("roomLeft", () => {
   isSpectator = false;
   roomInfo.classList.remove("joined");
   updateRoomInfo();
+  GameChat.onRoomLeft();
   showToast("Saiu da sala", "Você saiu da partida.");
 });
 
@@ -832,6 +842,7 @@ socket.on("roomJoined", ({ roomId, role, spectator }) => {
   roomInput.value = roomId;
   roomInfo.classList.add("joined");
   updateRoomInfo();
+  GameChat.onRoomJoined(roomId);
   if (isSpectator) {
     showToast("Modo espectador", "Você está assistindo a sala " + roomId);
   } else {
